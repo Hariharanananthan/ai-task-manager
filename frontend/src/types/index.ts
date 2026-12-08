@@ -2,6 +2,17 @@ export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done';
 
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
+export interface TaskAssigneeSummary {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  department: Department;
+  department_label: string;
+  availability: AvailabilityStatus;
+  availability_label: string;
+}
+
 export interface Task {
   id: number;
   title: string;
@@ -14,6 +25,8 @@ export interface Task {
   estimated_hours: string | null;
   tags: string;
   tag_list: string[];
+  assignee: number | null;
+  assignee_detail: TaskAssigneeSummary | null;
   is_overdue: boolean;
   created_at: string;
   updated_at: string;
@@ -27,6 +40,7 @@ export interface TaskPayload {
   due_date: string | null;
   estimated_hours: number | null;
   tags: string;
+  assignee?: number | null;
 }
 
 export interface TaskStats {
@@ -34,6 +48,7 @@ export interface TaskStats {
   completion_rate: number;
   overdue: number;
   due_soon: number;
+  unassigned?: number;
   by_status: Record<TaskStatus, number>;
   by_priority: Record<TaskPriority, number>;
   recent_tasks: Task[];
@@ -61,6 +76,7 @@ export interface TeamMember {
 export interface TaskQueryParams {
   status?: TaskStatus | '';
   priority?: TaskPriority | '';
+  assignee?: string;
   search?: string;
   ordering?: string;
 }

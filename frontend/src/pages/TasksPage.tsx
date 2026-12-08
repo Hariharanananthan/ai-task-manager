@@ -10,21 +10,25 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { createTask, deleteTask, fetchTasks, updateTask } from '../api/client';
+import { createTask, deleteTask, fetchTasks, fetchTeamMembers, updateTask } from '../api/client';
+import { AssigneeBadge } from '../components/AssigneeBadge';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
-import type { Task, TaskPayload, TaskPriority, TaskStatus } from '../types';
+import type { Task, TaskPayload, TaskPriority, TaskStatus, TeamMember } from '../types';
 import { formatDate, PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/taskStyles';
 
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+  const [teamWarning, setTeamWarning] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<TaskStatus | ''>('');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
   const [ordering, setOrdering] = useState('-created_at');
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -32,6 +36,7 @@ export function TasksPage() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [updatingStatusId, setUpdatingStatusId] = useState<number | null>(null);
+  const [updatingAssigneeId, setUpdatingAssigneeId] = useState<number | null>(null);
 
   const loadTasks = useCallback(async () => {
     setLoading(true);
@@ -40,6 +45,7 @@ export function TasksPage() {
       const data = await fetchTasks({
         status: statusFilter,
         priority: priorityFilter,
+        assignee: assigneeFilter,
         search,
         ordering,
       });
@@ -49,7 +55,20 @@ export function TasksPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, priorityFilter, search, ordering]);
+  }, [statusFilter, priorityFilter, assigneeFilter, search, ordering]);
+
+  useEffect(() => {
+    void fetchTeamMembers()
+      .then((members) => {
+        setTeamMembers(members);
+        setTeamWarning(null);
+      })
+      .catch((err) => {
+        setTeamWarning(
+          err instanceof Error ? err.message : 'Unable to load team members for assignment.'
+        );
+      });
+  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -86,6 +105,24 @@ export function TasksPage() {
       setError(err instanceof Error ? err.message : 'Failed to update task status.');
     } finally {
       setUpdatingStatusId(null);
+    }
+  };
+
+  const handleQuickAssigneeChange = async (task: Task, nextValue: string) => {
+    setUpdatingAssigneeId(task.id);
+    setError(null);
+    try {
+      const nextAssignee = nextValue ? Number(nextValue) : null;
+      const updated = await updateTask(task.id, { assignee: nextAssignee });
+      if (assigneeFilter && assigneeFilter !== nextValue) {
+        await loadTasks();
+      } else {
+        setTasks((prev) => prev.map((item) => (item.id === updated.id ? updated : item)));
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update task assignee.');
+    } finally {
+      setUpdatingAssigneeId(null);
     }
   };
 
@@ -154,9 +191,9 @@ export function TasksPage() {
           ))}
         </div>
 
-        {/* Search, Priority, Sort */}
+        {/* Search, Priority, Assignee, Sort */}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="relative md:col-span-6">
+          <div className="relative md:col-span-4">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               type="search"
@@ -167,7 +204,7 @@ export function TasksPage() {
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
@@ -178,6 +215,23 @@ export function TasksPage() {
               {PRIORITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-3">
+            <select
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+              aria-label="Filter by assignee"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            >
+              <option value="">All Assignees</option>
+              <option value="unassigned">Unassigned</option>
+              {teamMembers.map((member) => (
+                <option key={member.id} value={String(member.id)}>
+                  {member.full_name}
                 </option>
               ))}
             </select>
@@ -199,6 +253,14 @@ export function TasksPage() {
           </div>
         </div>
       </div>
+
+      {/* Team Warning Banner */}
+      {teamWarning && (
+        <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{teamWarning}</span>
+        </div>
+      )}
 
       {/* Error Banner */}
       {error && (
@@ -268,6 +330,7 @@ export function TasksPage() {
                   )}
 
                   <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                    <AssigneeBadge assignee={task.assignee_detail} />
                     <span className="inline-flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5" />
                       {formatDate(task.due_date)}
@@ -295,6 +358,21 @@ export function TasksPage() {
 
                 {/* Controls */}
                 <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
+                  <select
+                    value={task.assignee ? String(task.assignee) : ''}
+                    disabled={updatingAssigneeId === task.id || teamMembers.length === 0}
+                    onChange={(e) => void handleQuickAssigneeChange(task, e.target.value)}
+                    aria-label={`Assign ${task.title}`}
+                    className="max-w-[170px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                  >
+                    <option value="">Unassigned</option>
+                    {teamMembers.map((member) => (
+                      <option key={member.id} value={String(member.id)}>
+                        {member.full_name}
+                      </option>
+                    ))}
+                  </select>
+
                   <select
                     value={task.status}
                     disabled={updatingStatusId === task.id}
@@ -349,6 +427,7 @@ export function TasksPage() {
       <TaskFormModal
         isOpen={modalOpen}
         initialTask={editingTask}
+        teamMembers={teamMembers}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />

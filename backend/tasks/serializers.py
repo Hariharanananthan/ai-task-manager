@@ -2,7 +2,30 @@
 
 from rest_framework import serializers
 
+from team.models import TeamMember
+
 from .models import Task
+
+
+class TaskAssigneeSummarySerializer(serializers.ModelSerializer):
+    """Lightweight read-only representation of a task's assigned team member."""
+
+    department_label = serializers.CharField(source='get_department_display', read_only=True)
+    availability_label = serializers.CharField(source='get_availability_display', read_only=True)
+
+    class Meta:
+        model = TeamMember
+        fields = [
+            'id',
+            'full_name',
+            'email',
+            'role',
+            'department',
+            'department_label',
+            'availability',
+            'availability_label',
+        ]
+        read_only_fields = fields
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -15,6 +38,16 @@ class TaskSerializer(serializers.ModelSerializer):
         child=serializers.CharField(),
         read_only=True,
     )
+    assignee = serializers.PrimaryKeyRelatedField(
+        queryset=TeamMember.objects.all(),
+        required=False,
+        allow_null=True,
+        error_messages={
+            'does_not_exist': 'Selected team member does not exist.',
+            'incorrect_type': 'Assignee must be a valid team member ID.',
+        },
+    )
+    assignee_detail = TaskAssigneeSummarySerializer(source='assignee', read_only=True)
 
     class Meta:
         model = Task
@@ -30,6 +63,8 @@ class TaskSerializer(serializers.ModelSerializer):
             'estimated_hours',
             'tags',
             'tag_list',
+            'assignee',
+            'assignee_detail',
             'is_overdue',
             'created_at',
             'updated_at',

@@ -36,6 +36,15 @@ def filter_tasks_queryset(queryset, params):
     if priority_filter and priority_filter in Task.Priority.values:
         queryset = queryset.filter(priority=priority_filter)
 
+    assignee_filter = (params.get('assignee') or '').strip()
+    if assignee_filter == 'unassigned':
+        queryset = queryset.filter(assignee__isnull=True)
+    elif assignee_filter:
+        if assignee_filter.isdigit():
+            queryset = queryset.filter(assignee_id=int(assignee_filter))
+        else:
+            queryset = queryset.none()
+
     search = (params.get('search') or '').strip()
     if search:
         queryset = queryset.filter(
@@ -78,19 +87,21 @@ def get_task_statistics():
             filter=Q(due_date__gte=today, due_date__lte=upcoming_cutoff)
             & ~Q(status=Task.Status.DONE),
         ),
+        unassigned=Count('id', filter=Q(assignee__isnull=True)),
     )
 
     total = aggregates['total']
     done = aggregates['done']
     completion_rate = round((done / total) * 100, 1) if total > 0 else 0.0
 
-    recent_tasks = Task.objects.order_by('-updated_at', '-id')[:5]
+    recent_tasks = Task.objects.select_related('assignee').order_by('-updated_at', '-id')[:5]
 
     return {
         'total': total,
         'completion_rate': completion_rate,
         'overdue': aggregates['overdue'],
         'due_soon': aggregates['due_soon'],
+        'unassigned': aggregates['unassigned'],
         'by_status': {
             Task.Status.TODO: aggregates['todo'],
             Task.Status.IN_PROGRESS: aggregates['in_progress'],

@@ -7,6 +7,8 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from team.models import TeamMember
+
 from .models import Task
 
 
@@ -23,11 +25,85 @@ class TaskAPITestCase(APITestCase):
         call_command('seed_data')
         self.assertEqual(Task.objects.count(), 12)
 
-    def test_task_has_no_assignment_fields(self):
-        field_names = {f.name for f in Task._meta.get_fields()}
-        self.assertNotIn('assignee', field_names)
-        self.assertNotIn('assigned_to', field_names)
-        self.assertNotIn('team_member', field_names)
+    def test_assign_reassign_and_unassign_task(self):
+        member_one = TeamMember.objects.order_by('id').first()
+        member_two = TeamMember.objects.order_by('id').last()
+        list_url = reverse('task-list')
+
+        create_res = self.client.post(
+            list_url,
+            {
+                'title': 'Configure assignee persistence',
+                'status': 'todo',
+                'priority': 'high',
+                'assignee': member_one.id,
+            },
+            format='json',
+        )
+        self.assertEqual(create_res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_res.data['assignee'], member_one.id)
+        self.assertEqual(create_res.data['assignee_detail']['full_name'], member_one.full_name)
+
+        detail_url = reverse('task-detail', args=[create_res.data['id']])
+
+        reassign_res = self.client.patch(detail_url, {'assignee': member_two.id}, format='json')
+        self.assertEqual(reassign_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(reassign_res.data['assignee'], member_two.id)
+        self.assertEqual(reassign_res.data['assignee_detail']['id'], member_two.id)
+
+        unassign_res = self.client.patch(detail_url, {'assignee': None}, format='json')
+        self.assertEqual(unassign_res.status_code, status.HTTP_200_OK)
+        self.assertIsNone(unassign_res.data['assignee'])
+        self.assertIsNone(unassign_res.data['assignee_detail'])
+
+    def test_invalid_assignee_returns_validation_error(self):
+        list_url = reverse('task-list')
+        res_missing = self.client.post(
+            list_url,
+            {
+                'title': 'Task with invalid assignee',
+                'assignee': 99999,
+            },
+            format='json',
+        )
+        self.assertEqual(res_missing.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('assignee', res_missing.data['errors'])
+
+        existing_task = Task.objects.first()
+        detail_url = reverse('task-detail', args=[existing_task.id])
+        res_bad_type = self.client.patch(detail_url, {'assignee': 'not-an-id'}, format='json')
+        self.assertEqual(res_bad_type.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('assignee', res_bad_type.data['errors'])
+
+    def test_filter_by_assignee_and_unassigned(self):
+        member = TeamMember.objects.first()
+        task = Task.objects.first()
+        task.assignee = member
+        task.save()
+
+        list_url = reverse('task-list')
+        assigned_res = self.client.get(list_url, {'assignee': member.id})
+        self.assertEqual(assigned_res.status_code, status.HTTP_200_OK)
+        self.assertEqual([item['id'] for item in assigned_res.data], [task.id])
+
+        unassigned_res = self.client.get(list_url, {'assignee': 'unassigned'})
+        self.assertEqual(unassigned_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(unassigned_res.data), 11)
+
+        invalid_filter_res = self.client.get(list_url, {'assignee': 'invalid'})
+        self.assertEqual(invalid_filter_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(invalid_filter_res.data, [])
+
+    def test_deleting_team_member_preserves_task_as_unassigned(self):
+        temp_member = TeamMember.objects.create(
+            full_name='Temp Contractor',
+            email='temp.contractor@taskflow.io',
+            role='Backend Engineer',
+        )
+        task = Task.objects.create(title='Temporary integration task', assignee=temp_member)
+        temp_member.delete()
+        task.refresh_from_db()
+        self.assertIsNone(task.assignee)
 
     def test_create_retrieve_update_delete_task(self):
         list_url = reverse('task-list')

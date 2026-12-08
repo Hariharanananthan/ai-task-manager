@@ -41,6 +41,14 @@ class Task(models.Model):
         blank=True,
     )
     tags = models.CharField(max_length=255, blank=True, default='')
+    assignee = models.ForeignKey(
+        'team.TeamMember',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='tasks',
+        db_index=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

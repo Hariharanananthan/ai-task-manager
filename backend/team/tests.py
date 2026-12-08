@@ -5,6 +5,8 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from tasks.models import Task
+
 from .models import TeamMember
 
 
@@ -16,10 +18,13 @@ class TeamMemberAPITestCase(APITestCase):
         call_command('seed_data')
         self.assertEqual(TeamMember.objects.count(), 5)
 
-    def test_team_member_has_no_task_relation(self):
-        field_names = {f.name for f in TeamMember._meta.get_fields()}
-        self.assertNotIn('tasks', field_names)
-        self.assertNotIn('task_set', field_names)
+    def test_team_member_tracks_assigned_tasks_relation(self):
+        member = TeamMember.objects.first()
+        task = Task.objects.first()
+        task.assignee = member
+        task.save()
+        self.assertEqual(member.tasks.count(), 1)
+        self.assertEqual(member.tasks.first().id, task.id)
 
     def test_list_filter_and_retrieve_team_members(self):
         list_url = reverse('team-member-list')

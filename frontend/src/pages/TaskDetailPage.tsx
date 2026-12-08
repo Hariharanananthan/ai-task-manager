@@ -8,13 +8,16 @@ import {
   Edit3,
   Tag,
   Trash2,
+  User,
+  UserMinus,
 } from 'lucide-react';
-import { deleteTask, fetchTask, updateTask } from '../api/client';
+import { deleteTask, fetchTask, fetchTeamMembers, updateTask } from '../api/client';
+import { AssigneeBadge } from '../components/AssigneeBadge';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
-import type { Task, TaskPayload, TaskStatus } from '../types';
+import type { Task, TaskPayload, TaskStatus, TeamMember } from '../types';
 import { formatDate, formatDateTime, STATUS_OPTIONS } from '../utils/taskStyles';
 
 export function TaskDetailPage() {
@@ -22,6 +25,7 @@ export function TaskDetailPage() {
   const navigate = useNavigate();
 
   const [task, setTask] = useState<Task | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +33,7 @@ export function TaskDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [updatingAssignee, setUpdatingAssignee] = useState(false);
 
   const taskId = Number(id);
 
@@ -55,6 +60,14 @@ export function TaskDetailPage() {
     void loadTask();
   }, [loadTask]);
 
+  useEffect(() => {
+    void fetchTeamMembers()
+      .then(setTeamMembers)
+      .catch(() => {
+        setTeamMembers([]);
+      });
+  }, []);
+
   const handleEditSubmit = async (payload: TaskPayload) => {
     if (!task) return;
     const updated = await updateTask(task.id, payload);
@@ -71,6 +84,22 @@ export function TaskDetailPage() {
       setError(err instanceof Error ? err.message : 'Failed to update task status.');
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleAssigneeChange = async (nextValue: string) => {
+    if (!task) return;
+    const nextAssignee = nextValue ? Number(nextValue) : null;
+    if (task.assignee === nextAssignee) return;
+    setUpdatingAssignee(true);
+    setError(null);
+    try {
+      const updated = await updateTask(task.id, { assignee: nextAssignee });
+      setTask(updated);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update task assignee.');
+    } finally {
+      setUpdatingAssignee(false);
     }
   };
 
@@ -212,6 +241,43 @@ export function TaskDetailPage() {
             <h2 className="text-sm font-semibold text-slate-900">Task Metadata</h2>
 
             <dl className="space-y-3.5 text-sm">
+              <div className="border-b border-slate-100 pb-3.5">
+                <dt className="flex items-center justify-between gap-2 text-slate-500">
+                  <span className="flex items-center gap-1.5">
+                    <User className="h-4 w-4" />
+                    Assignee
+                  </span>
+                  {task.assignee !== null && (
+                    <button
+                      type="button"
+                      disabled={updatingAssignee}
+                      onClick={() => void handleAssigneeChange('')}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50"
+                    >
+                      <UserMinus className="h-3.5 w-3.5" />
+                      Unassign
+                    </button>
+                  )}
+                </dt>
+                <dd className="mt-2 space-y-2.5">
+                  <AssigneeBadge assignee={task.assignee_detail} showRole />
+                  <select
+                    value={task.assignee ? String(task.assignee) : ''}
+                    disabled={updatingAssignee || teamMembers.length === 0}
+                    onChange={(e) => void handleAssigneeChange(e.target.value)}
+                    aria-label="Assign team member"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                  >
+                    <option value="">Unassigned</option>
+                    {teamMembers.map((member) => (
+                      <option key={member.id} value={String(member.id)}>
+                        {member.full_name} — {member.role}
+                      </option>
+                    ))}
+                  </select>
+                </dd>
+              </div>
+
               <div className="flex items-center justify-between gap-2">
                 <dt className="flex items-center gap-1.5 text-slate-500">
                   <Calendar className="h-4 w-4" />
@@ -273,6 +339,7 @@ export function TaskDetailPage() {
       <TaskFormModal
         isOpen={editOpen}
         initialTask={task}
+        teamMembers={teamMembers}
         onClose={() => setEditOpen(false)}
         onSubmit={handleEditSubmit}
       />

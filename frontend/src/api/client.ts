@@ -79,6 +79,7 @@ export function fetchTasks(params: TaskQueryParams = {}): Promise<Task[]> {
   const query = buildQuery({
     status: params.status,
     priority: params.priority,
+    assignee: params.assignee,
     search: params.search,
     ordering: params.ordering,
   });

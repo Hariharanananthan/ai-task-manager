@@ -54,9 +54,9 @@ export function Layout({ children }: LayoutProps) {
 
         <div className="border-t border-slate-100 p-4">
           <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-            <p className="font-semibold text-slate-700">Independent Modules</p>
+            <p className="font-semibold text-slate-700">Task Assignment</p>
             <p className="mt-0.5 leading-relaxed">
-              Tasks and Team Members are managed separately in this release.
+              Assign tasks to team members and track ownership across your workspace.
             </p>
           </div>
         </div>

@@ -13,10 +13,13 @@ class TaskViewSet(viewsets.ModelViewSet):
     """REST API endpoint for creating, viewing, updating, deleting, and summarizing tasks."""
 
     serializer_class = TaskSerializer
-    queryset = Task.objects.all()
+    queryset = Task.objects.select_related('assignee').all()
 
     def get_queryset(self):
-        return filter_tasks_queryset(Task.objects.all(), self.request.query_params)
+        return filter_tasks_queryset(
+            Task.objects.select_related('assignee').all(),
+            self.request.query_params,
+        )
 
     @action(detail=False, methods=['get'], url_path='stats')
     def stats(self, request):
@@ -29,6 +32,7 @@ class TaskViewSet(viewsets.ModelViewSet):
                 'completion_rate': statistics['completion_rate'],
                 'overdue': statistics['overdue'],
                 'due_soon': statistics['due_soon'],
+                'unassigned': statistics['unassigned'],
                 'by_status': statistics['by_status'],
                 'by_priority': statistics['by_priority'],
                 'recent_tasks': recent_serialized,

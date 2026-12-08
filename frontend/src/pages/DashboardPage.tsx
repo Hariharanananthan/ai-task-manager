@@ -9,11 +9,12 @@ import {
   Plus,
   TrendingUp,
 } from 'lucide-react';
-import { createTask, fetchTaskStats } from '../api/client';
+import { createTask, fetchTaskStats, fetchTeamMembers } from '../api/client';
+import { AssigneeBadge } from '../components/AssigneeBadge';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
-import type { TaskPayload, TaskStats } from '../types';
+import type { TaskPayload, TaskStats, TeamMember } from '../types';
 import {
   formatDate,
   PRIORITY_OPTIONS,
@@ -24,6 +25,7 @@ import {
 
 export function DashboardPage() {
   const [stats, setStats] = useState<TaskStats | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -43,6 +45,11 @@ export function DashboardPage() {
 
   useEffect(() => {
     void loadStats();
+    void fetchTeamMembers()
+      .then(setTeamMembers)
+      .catch(() => {
+        setTeamMembers([]);
+      });
   }, [loadStats]);
 
   const handleCreateTask = async (payload: TaskPayload) => {
@@ -267,6 +274,7 @@ export function DashboardPage() {
                     {task.title}
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <AssigneeBadge assignee={task.assignee_detail} />
                     <span>Due: {formatDate(task.due_date)}</span>
                     {task.is_overdue && (
                       <span className="font-medium text-rose-600">Overdue</span>
@@ -286,6 +294,7 @@ export function DashboardPage() {
 
       <TaskFormModal
         isOpen={createOpen}
+        teamMembers={teamMembers}
         onClose={() => setCreateOpen(false)}
         onSubmit={handleCreateTask}
       />

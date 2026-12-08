@@ -1,17 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { ApiRequestError } from '../api/client';
-import type { Task, TaskPayload, TaskPriority, TaskStatus } from '../types';
+import type { Task, TaskPayload, TaskPriority, TaskStatus, TeamMember } from '../types';
 import { PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/taskStyles';
 
 interface TaskFormModalProps {
   isOpen: boolean;
   initialTask?: Task | null;
+  teamMembers?: TeamMember[];
   onClose: () => void;
   onSubmit: (payload: TaskPayload) => Promise<void>;
 }
 
-export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFormModalProps) {
+export function TaskFormModal({
+  isOpen,
+  initialTask,
+  teamMembers = [],
+  onClose,
+  onSubmit,
+}: TaskFormModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<TaskStatus>('todo');
@@ -19,6 +27,7 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
   const [dueDate, setDueDate] = useState('');
   const [estimatedHours, setEstimatedHours] = useState('');
   const [tags, setTags] = useState('');
+  const [assigneeId, setAssigneeId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
@@ -32,9 +41,26 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
     setDueDate(initialTask?.due_date ?? '');
     setEstimatedHours(initialTask?.estimated_hours ?? '');
     setTags(initialTask?.tags ?? '');
+    setAssigneeId(initialTask?.assignee ? String(initialTask.assignee) : '');
     setGeneralError(null);
     setFieldErrors({});
   }, [isOpen, initialTask]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !submitting) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, submitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -71,6 +97,7 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
         due_date: dueDate.trim() || null,
         estimated_hours: parsedHours,
         tags: tags.trim(),
+        assignee: assigneeId ? Number(assigneeId) : null,
       });
       onClose();
     } catch (err) {
@@ -85,15 +112,20 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="task-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !submitting) {
+          onClose();
+        }
+      }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+      <div className="flex max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-3.5 sm:px-6 sm:py-4">
           <div>
             <h2 id="task-modal-title" className="text-lg font-semibold text-slate-900">
               {initialTask ? 'Edit Task' : 'Create New Task'}
@@ -114,7 +146,8 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 px-6 py-5">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-3.5 overflow-y-auto px-5 py-4 sm:px-6">
           {generalError && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
               {generalError}
@@ -145,7 +178,7 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
             </label>
             <textarea
               id="task-description"
-              rows={3}
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe scope, acceptance criteria, or implementation notes..."
@@ -241,6 +274,28 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
           </div>
 
           <div>
+            <label htmlFor="task-assignee" className="block text-sm font-medium text-slate-700">
+              Assignee
+            </label>
+            <select
+              id="task-assignee"
+              value={assigneeId}
+              onChange={(e) => setAssigneeId(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            >
+              <option value="">Unassigned</option>
+              {teamMembers.map((member) => (
+                <option key={member.id} value={String(member.id)}>
+                  {member.full_name} — {member.role}
+                </option>
+              ))}
+            </select>
+            {fieldErrors.assignee && (
+              <p className="mt-1 text-xs text-rose-600">{fieldErrors.assignee.join(' ')}</p>
+            )}
+          </div>
+
+          <div>
             <label htmlFor="task-tags" className="block text-sm font-medium text-slate-700">
               Tags <span className="text-xs font-normal text-slate-400">(comma-separated)</span>
             </label>
@@ -257,7 +312,9 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-3 border-t border-slate-100 bg-white px-5 py-3.5 sm:px-6">
             <button
               type="button"
               onClick={onClose}
@@ -276,6 +333,7 @@ export function TaskFormModal({ isOpen, initialTask, onClose, onSubmit }: TaskFo
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
