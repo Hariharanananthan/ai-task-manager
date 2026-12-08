@@ -1,0 +1,77 @@
+export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done';
+
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+
+export interface Task {
+  id: number;
+  title: string;
+  description: string;
+  status: TaskStatus;
+  status_label: string;
+  priority: TaskPriority;
+  priority_label: string;
+  due_date: string | null;
+  estimated_hours: string | null;
+  tags: string;
+  tag_list: string[];
+  is_overdue: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskPayload {
+  title: string;
+  description: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  due_date: string | null;
+  estimated_hours: number | null;
+  tags: string;
+}
+
+export interface TaskStats {
+  total: number;
+  completion_rate: number;
+  overdue: number;
+  due_soon: number;
+  by_status: Record<TaskStatus, number>;
+  by_priority: Record<TaskPriority, number>;
+  recent_tasks: Task[];
+}
+
+export type Department = 'engineering' | 'design' | 'product' | 'qa' | 'operations';
+
+export type AvailabilityStatus = 'active' | 'busy' | 'away';
+
+export interface TeamMember {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  department: Department;
+  department_label: string;
+  availability: AvailabilityStatus;
+  availability_label: string;
+  location: string;
+  bio: string;
+  joined_at: string | null;
+  created_at: string;
+}
+
+export interface TaskQueryParams {
+  status?: TaskStatus | '';
+  priority?: TaskPriority | '';
+  search?: string;
+  ordering?: string;
+}
+
+export interface TeamQueryParams {
+  department?: Department | '';
+  search?: string;
+}
+
+export interface ApiErrorEnvelope {
+  status_code?: number;
+  message?: string;
+  errors?: Record<string, string[] | string>;
+}

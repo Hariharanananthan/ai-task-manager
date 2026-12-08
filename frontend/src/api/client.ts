@@ -1,0 +1,118 @@
+import type {
+  ApiErrorEnvelope,
+  Task,
+  TaskPayload,
+  TaskQueryParams,
+  TaskStats,
+  TeamMember,
+  TeamQueryParams,
+} from '../types';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+
+export class ApiRequestError extends Error {
+  statusCode: number;
+  fieldErrors: Record<string, string[]>;
+
+  constructor(message: string, statusCode: number, fieldErrors: Record<string, string[]> = {}) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.statusCode = statusCode;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+function normalizeFieldErrors(raw?: Record<string, string[] | string>): Record<string, string[]> {
+  if (!raw) return {};
+  const normalized: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    normalized[key] = Array.isArray(value) ? value.map(String) : [String(value)];
+  }
+  return normalized;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  let data: unknown = null;
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    data = await response.json();
+  }
+
+  if (!response.ok) {
+    const envelope = (data && typeof data === 'object' ? data : {}) as ApiErrorEnvelope;
+    const message = envelope.message || `Request failed with status ${response.status}.`;
+    const fieldErrors = normalizeFieldErrors(envelope.errors);
+    throw new ApiRequestError(message, response.status, fieldErrors);
+  }
+
+  return data as T;
+}
+
+function buildQuery(params: Record<string, string | undefined>): string {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value && value.trim()) {
+      searchParams.set(key, value.trim());
+    }
+  }
+  const serialized = searchParams.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
+export function fetchTaskStats(): Promise<TaskStats> {
+  return request<TaskStats>('/tasks/stats/');
+}
+
+export function fetchTasks(params: TaskQueryParams = {}): Promise<Task[]> {
+  const query = buildQuery({
+    status: params.status,
+    priority: params.priority,
+    search: params.search,
+    ordering: params.ordering,
+  });
+  return request<Task[]>(`/tasks/${query}`);
+}
+
+export function fetchTask(id: number): Promise<Task> {
+  return request<Task>(`/tasks/${id}/`);
+}
+
+export function createTask(payload: TaskPayload): Promise<Task> {
+  return request<Task>('/tasks/', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateTask(id: number, payload: Partial<TaskPayload>): Promise<Task> {
+  return request<Task>(`/tasks/${id}/`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteTask(id: number): Promise<void> {
+  return request<void>(`/tasks/${id}/`, {
+    method: 'DELETE',
+  });
+}
+
+export function fetchTeamMembers(params: TeamQueryParams = {}): Promise<TeamMember[]> {
+  const query = buildQuery({
+    department: params.department,
+    search: params.search,
+  });
+  return request<TeamMember[]>(`/team-members/${query}`);
+}
