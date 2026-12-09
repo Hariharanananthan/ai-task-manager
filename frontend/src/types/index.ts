@@ -91,3 +91,43 @@ export interface ApiErrorEnvelope {
   message?: string;
   errors?: Record<string, string[] | string>;
 }
+
+export type UserRole = 'admin' | 'employee';
+
+export interface User {
+  id: number;
+  full_name: string;
+  email: string;
+  role: string;
+  user_role: UserRole;
+  user_role_label: string;
+  department: Department;
+  department_label: string;
+  availability: AvailabilityStatus;
+  availability_label: string;
+  location: string;
+  bio: string;
+  joined_at: string | null;
+  created_at: string;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: User;
+}
+
+export interface AuthState {
+  isAuthenticated: boolean;
+  user: User | null;
+  token: string | null;
+  login: (credentials: LoginCredentials) => Promise<void>;
+  logout: () => void;
+  setAuth: (token: string, user: User) => void;
+  isAdmin: boolean;
+  isEmployee: boolean;
+}

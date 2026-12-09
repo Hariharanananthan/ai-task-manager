@@ -15,10 +15,12 @@ import { AssigneeBadge } from '../components/AssigneeBadge';
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
+import { useAuth } from '../components/AuthProvider';
 import type { Task, TaskPayload, TaskPriority, TaskStatus, TeamMember } from '../types';
 import { formatDate, PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/taskStyles';
 
 export function TasksPage() {
+  const { user, isEmployee } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [teamWarning, setTeamWarning] = useState<string | null>(null);
@@ -109,6 +111,7 @@ export function TasksPage() {
   };
 
   const handleQuickAssigneeChange = async (task: Task, nextValue: string) => {
+    if (isEmployee) return;
     setUpdatingAssigneeId(task.id);
     setError(null);
     try {
@@ -147,17 +150,19 @@ export function TasksPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Tasks</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Create, filter, prioritize, and track tasks across your delivery workflow.
+            {isEmployee ? 'View and update your assigned tasks.' : 'Create, filter, prioritize, and track tasks across your delivery workflow.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-        >
-          <Plus className="h-4 w-4" />
-          New Task
-        </button>
+        {!isEmployee && (
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+          >
+            <Plus className="h-4 w-4" />
+            New Task
+          </button>
+        )}
       </div>
 
       {/* Filters Bar */}
@@ -360,7 +365,11 @@ export function TasksPage() {
                 <div className="flex flex-wrap items-center gap-2.5 lg:shrink-0">
                   <select
                     value={task.assignee ? String(task.assignee) : ''}
-                    disabled={updatingAssigneeId === task.id || teamMembers.length === 0}
+                    disabled={
+                      updatingAssigneeId === task.id ||
+                      teamMembers.length === 0 ||
+                      isEmployee
+                    }
                     onChange={(e) => void handleQuickAssigneeChange(task, e.target.value)}
                     aria-label={`Assign ${task.title}`}
                     className="max-w-[170px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
@@ -428,6 +437,8 @@ export function TasksPage() {
         isOpen={modalOpen}
         initialTask={editingTask}
         teamMembers={teamMembers}
+        isEmployee={isEmployee}
+        currentUserId={user?.id ?? null}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveTask}
       />

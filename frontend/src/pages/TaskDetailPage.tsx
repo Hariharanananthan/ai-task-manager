@@ -17,10 +17,12 @@ import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
+import { useAuth } from '../components/AuthProvider';
 import type { Task, TaskPayload, TaskStatus, TeamMember } from '../types';
 import { formatDate, formatDateTime, STATUS_OPTIONS } from '../utils/taskStyles';
 
 export function TaskDetailPage() {
+  const { user, isAdmin, isEmployee } = useAuth();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
@@ -68,6 +70,12 @@ export function TaskDetailPage() {
       });
   }, []);
 
+  const canEditTask = () => {
+    if (isAdmin) return true;
+    if (!task) return false;
+    return task.assignee === user?.id;
+  };
+
   const handleEditSubmit = async (payload: TaskPayload) => {
     if (!task) return;
     const updated = await updateTask(task.id, payload);
@@ -88,7 +96,7 @@ export function TaskDetailPage() {
   };
 
   const handleAssigneeChange = async (nextValue: string) => {
-    if (!task) return;
+    if (!task || isEmployee) return;
     const nextAssignee = nextValue ? Number(nextValue) : null;
     if (task.assignee === nextAssignee) return;
     setUpdatingAssignee(true);
@@ -158,22 +166,26 @@ export function TaskDetailPage() {
         </Link>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setEditOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Edit3 className="h-4 w-4" />
-            Edit Task
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeleteOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
-          >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </button>
+          {canEditTask() && (
+            <>
+              <button
+                type="button"
+                onClick={() => setEditOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <Edit3 className="h-4 w-4" />
+                Edit Task
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 className="h-4 w-4" />
+                Delete
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -250,7 +262,7 @@ export function TaskDetailPage() {
                   {task.assignee !== null && (
                     <button
                       type="button"
-                      disabled={updatingAssignee}
+                      disabled={updatingAssignee || isEmployee}
                       onClick={() => void handleAssigneeChange('')}
                       className="inline-flex items-center gap-1 text-xs font-medium text-rose-600 hover:text-rose-700 disabled:opacity-50"
                     >
@@ -263,7 +275,11 @@ export function TaskDetailPage() {
                   <AssigneeBadge assignee={task.assignee_detail} showRole />
                   <select
                     value={task.assignee ? String(task.assignee) : ''}
-                    disabled={updatingAssignee || teamMembers.length === 0}
+                    disabled={
+                      updatingAssignee ||
+                      teamMembers.length === 0 ||
+                      isEmployee
+                    }
                     onChange={(e) => void handleAssigneeChange(e.target.value)}
                     aria-label="Assign team member"
                     className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
@@ -340,6 +356,8 @@ export function TaskDetailPage() {
         isOpen={editOpen}
         initialTask={task}
         teamMembers={teamMembers}
+        isEmployee={isEmployee}
+        currentUserId={user?.id ?? null}
         onClose={() => setEditOpen(false)}
         onSubmit={handleEditSubmit}
       />

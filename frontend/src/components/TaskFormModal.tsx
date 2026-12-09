@@ -9,6 +9,8 @@ interface TaskFormModalProps {
   isOpen: boolean;
   initialTask?: Task | null;
   teamMembers?: TeamMember[];
+  isEmployee?: boolean;
+  currentUserId?: number | null;
   onClose: () => void;
   onSubmit: (payload: TaskPayload) => Promise<void>;
 }
@@ -17,6 +19,8 @@ export function TaskFormModal({
   isOpen,
   initialTask,
   teamMembers = [],
+  isEmployee = false,
+  currentUserId = null,
   onClose,
   onSubmit,
 }: TaskFormModalProps) {
@@ -41,10 +45,14 @@ export function TaskFormModal({
     setDueDate(initialTask?.due_date ?? '');
     setEstimatedHours(initialTask?.estimated_hours ?? '');
     setTags(initialTask?.tags ?? '');
-    setAssigneeId(initialTask?.assignee ? String(initialTask.assignee) : '');
+    if (isEmployee) {
+      setAssigneeId(currentUserId ? String(currentUserId) : '');
+    } else {
+      setAssigneeId(initialTask?.assignee ? String(initialTask.assignee) : '');
+    }
     setGeneralError(null);
     setFieldErrors({});
-  }, [isOpen, initialTask]);
+  }, [isOpen, initialTask, isEmployee, currentUserId]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -280,8 +288,9 @@ export function TaskFormModal({
             <select
               id="task-assignee"
               value={assigneeId}
+              disabled={isEmployee}
               onChange={(e) => setAssigneeId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-50"
             >
               <option value="">Unassigned</option>
               {teamMembers.map((member) => (

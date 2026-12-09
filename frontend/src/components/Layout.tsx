@@ -1,10 +1,7 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
-import { CheckSquare, LayoutDashboard, Menu, Users, X } from 'lucide-react';
-
-interface LayoutProps {
-  children: ReactNode;
-}
+import { useState } from 'react';
+import { NavLink, useNavigate, Outlet } from 'react-router-dom';
+import { CheckSquare, LayoutDashboard, Menu, Users, X, LogOut } from 'lucide-react';
+import { useAuth } from './AuthProvider';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -12,8 +9,15 @@ const navItems = [
   { to: '/team', label: 'Team Members', icon: Users, end: false },
 ];
 
-export function Layout({ children }: LayoutProps) {
+export function Layout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
@@ -54,11 +58,20 @@ export function Layout({ children }: LayoutProps) {
 
         <div className="border-t border-slate-100 p-4">
           <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-            <p className="font-semibold text-slate-700">Task Assignment</p>
-            <p className="mt-0.5 leading-relaxed">
-              Assign tasks to team members and track ownership across your workspace.
+            <p className="font-semibold text-slate-700">Signed in as</p>
+            <p className="mt-0.5 text-sm font-medium text-slate-900">{user?.full_name ?? '—'}</p>
+            <p className="mt-0.5 text-xs text-slate-500 capitalize">
+              {user?.user_role_label ?? '—'}
             </p>
           </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-3 w-full flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -106,12 +119,22 @@ export function Layout({ children }: LayoutProps) {
               );
             })}
           </nav>
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              Sign out
+            </button>
+          </div>
         </div>
       )}
 
       {/* Main Content */}
       <div className="flex-1 lg:pl-64">
-        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"><Outlet /></main>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { AssigneeBadge } from '../components/AssigneeBadge';
 import { PriorityBadge } from '../components/PriorityBadge';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskFormModal } from '../components/TaskFormModal';
+import { useAuth } from '../components/AuthProvider';
 import type { TaskPayload, TaskStats, TeamMember } from '../types';
 import {
   formatDate,
@@ -24,6 +25,7 @@ import {
 } from '../utils/taskStyles';
 
 export function DashboardPage() {
+  const { user, isEmployee } = useAuth();
   const [stats, setStats] = useState<TaskStats | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -295,6 +297,8 @@ export function DashboardPage() {
       <TaskFormModal
         isOpen={createOpen}
         teamMembers={teamMembers}
+        isEmployee={isEmployee}
+        currentUserId={user?.id ?? null}
         onClose={() => setCreateOpen(false)}
         onSubmit={handleCreateTask}
       />

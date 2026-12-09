@@ -4,70 +4,48 @@ from datetime import date
 
 
 def get_sample_members():
-    """Return 5 realistic sample team members."""
-    return [
+    """Return 1 admin + 8 employee sample team members with static login credentials."""
+    members = [
         {
-            'full_name': 'Elena Rostova',
-            'email': 'elena.rostova@taskflow.io',
-            'role': 'Staff Backend Engineer',
+            'full_name': 'Admin User',
+            'email': 'admin@taskflow.io',
+            'password': '12345678',
+            'role': 'System Administrator',
+            'user_role': 'admin',
             'department': 'engineering',
             'availability': 'active',
-            'location': 'Berlin, Germany',
-            'bio': 'Leads API architecture, database performance, and service reliability.',
-            'joined_at': date(2023, 3, 15),
-        },
-        {
-            'full_name': 'Marcus Vance',
-            'email': 'marcus.vance@taskflow.io',
-            'role': 'Senior Product Designer',
-            'department': 'design',
-            'availability': 'busy',
-            'location': 'Toronto, Canada',
-            'bio': 'Owns the design system, interaction patterns, and accessibility standards.',
-            'joined_at': date(2023, 7, 10),
-        },
-        {
-            'full_name': 'Priya Nair',
-            'email': 'priya.nair@taskflow.io',
-            'role': 'Technical Product Manager',
-            'department': 'product',
-            'availability': 'active',
-            'location': 'Austin, USA',
-            'bio': 'Coordinates roadmap planning, stakeholder alignment, and release milestones.',
-            'joined_at': date(2022, 11, 1),
-        },
-        {
-            'full_name': 'David Kim',
-            'email': 'david.kim@taskflow.io',
-            'role': 'Lead QA Automation Engineer',
-            'department': 'qa',
-            'availability': 'active',
-            'location': 'Seattle, USA',
-            'bio': 'Maintains end-to-end test suites, release verification, and regression checks.',
-            'joined_at': date(2024, 1, 22),
-        },
-        {
-            'full_name': 'Sofia Alvarez',
-            'email': 'sofia.alvarez@taskflow.io',
-            'role': 'Platform Operations Lead',
-            'department': 'operations',
-            'availability': 'away',
-            'location': 'Madrid, Spain',
-            'bio': 'Oversees cloud infrastructure, observability, and deployment pipelines.',
-            'joined_at': date(2024, 5, 6),
+            'location': 'Head Office',
+            'bio': 'Full system access. Assigns tasks to employees and oversees the workspace.',
+            'joined_at': date(2022, 1, 1),
         },
     ]
+    for i in range(1, 9):
+        members.append({
+            'full_name': f'Employee {i}',
+            'email': f'employee{i}@taskflow.io',
+            'password': '12345678',
+            'role': f'Employee Role {i}',
+            'user_role': 'employee',
+            'department': ['engineering', 'design', 'product', 'qa', 'operations'][(i - 1) % 5],
+            'availability': 'active',
+            'location': f'Office {i}',
+            'bio': f'Employee {i} can view and update only their own assigned tasks.',
+            'joined_at': date(2023, 1 + (i % 12), 1 + (i % 28)),
+        })
+    return members
 
 
 def seed_sample_members(member_model):
-    """Create the 5 sample team members idempotently using email as unique key."""
+    """Create the admin + 8 employees idempotently using email as unique key."""
     created_count = 0
     for item in get_sample_members():
         _, created = member_model.objects.get_or_create(
             email=item['email'],
             defaults={
                 'full_name': item['full_name'],
+                'password': item['password'],
                 'role': item['role'],
+                'user_role': item['user_role'],
                 'department': item['department'],
                 'availability': item['availability'],
                 'location': item['location'],
@@ -81,6 +59,6 @@ def seed_sample_members(member_model):
 
 
 def unseed_sample_members(member_model):
-    """Remove only the seeded sample team members by email."""
+    """Remove only the seeded admin + employees by email."""
     emails = [item['email'] for item in get_sample_members()]
     member_model.objects.filter(email__in=emails).delete()

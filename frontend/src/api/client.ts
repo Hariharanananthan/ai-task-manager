@@ -1,14 +1,19 @@
 import type {
   ApiErrorEnvelope,
+  LoginCredentials,
+  LoginResponse,
   Task,
   TaskPayload,
   TaskQueryParams,
   TaskStats,
   TeamMember,
   TeamQueryParams,
+  User,
 } from '../types';
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+const TOKEN_STORAGE_KEY = 'taskflow_auth_token';
+const USER_STORAGE_KEY = 'taskflow_auth_user';
 
 export class ApiRequestError extends Error {
   statusCode: number;
@@ -22,6 +27,49 @@ export class ApiRequestError extends Error {
   }
 }
 
+let authToken: string | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+  if (token) {
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+  } else {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  }
+}
+
+export function getAuthToken(): string | null {
+  if (authToken) return authToken;
+  if (typeof localStorage !== 'undefined') {
+    authToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+  }
+  return authToken;
+}
+
+export function getStoredUser(): User | null {
+  if (typeof localStorage === 'undefined') return null;
+  const raw = localStorage.getItem(USER_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as User;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: User | null) {
+  if (typeof localStorage === 'undefined') return;
+  if (user) {
+    localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  } else {
+    localStorage.removeItem(USER_STORAGE_KEY);
+  }
+}
+
+export function isAuthenticated(): boolean {
+  return !!getAuthToken();
+}
+
 function normalizeFieldErrors(raw?: Record<string, string[] | string>): Record<string, string[]> {
   if (!raw) return {};
   const normalized: Record<string, string[]> = {};
@@ -32,11 +80,17 @@ function normalizeFieldErrors(raw?: Record<string, string[] | string>): Record<s
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init?.headers as Record<string, string> ?? {}),
+  };
+  const token = getAuthToken();
+  if (token) {
+    headers.Authorization = `Token ${token}`;
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
+    headers,
     ...init,
   });
 
@@ -69,6 +123,22 @@ function buildQuery(params: Record<string, string | undefined>): string {
   }
   const serialized = searchParams.toString();
   return serialized ? `?${serialized}` : '';
+}
+
+export function login(credentials: LoginCredentials): Promise<LoginResponse> {
+  return request<LoginResponse>('/team-members/login/', {
+    method: 'POST',
+    body: JSON.stringify(credentials),
+  });
+}
+
+export function logout(): Promise<void> {
+  return request<void>('/team-members/logout/', {
+    method: 'POST',
+  }).finally(() => {
+    setAuthToken(null);
+    setStoredUser(null);
+  });
 }
 
 export function fetchTaskStats(): Promise<TaskStats> {
@@ -116,4 +186,8 @@ export function fetchTeamMembers(params: TeamQueryParams = {}): Promise<TeamMemb
     search: params.search,
   });
   return request<TeamMember[]>(`/team-members/${query}`);
+}
+
+export function fetchCurrentUser(): Promise<User> {
+  return request<User>('/team-members/');
 }
