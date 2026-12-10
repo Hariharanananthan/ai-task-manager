@@ -3,9 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Calendar,
   Clock,
   Edit3,
+  Plus,
   Tag,
   Trash2,
   User,
@@ -166,6 +168,23 @@ export function TaskDetailPage() {
         </Link>
 
         <div className="flex items-center gap-2.5">
+          <Link
+            to="/tasks"
+            className="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-700"
+          >
+            View All Tasks
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => navigate('/tasks')}
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              New Task
+            </button>
+          )}
           {canEditTask() && (
             <>
               <button

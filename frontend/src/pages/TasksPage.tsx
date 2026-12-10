@@ -20,7 +20,7 @@ import type { Task, TaskPayload, TaskPriority, TaskStatus, TeamMember } from '..
 import { formatDate, PRIORITY_OPTIONS, STATUS_OPTIONS } from '../utils/taskStyles';
 
 export function TasksPage() {
-  const { user, isEmployee } = useAuth();
+  const { user, isAdmin, isEmployee } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [teamWarning, setTeamWarning] = useState<string | null>(null);
@@ -153,7 +153,7 @@ export function TasksPage() {
             {isEmployee ? 'View and update your assigned tasks.' : 'Create, filter, prioritize, and track tasks across your delivery workflow.'}
           </p>
         </div>
-        {!isEmployee && (
+        {isAdmin && (
           <button
             type="button"
             onClick={handleOpenCreate}
@@ -297,14 +297,16 @@ export function TasksPage() {
           <p className="mt-1 text-sm text-slate-500">
             Try clearing your filters or create a new task to get started.
           </p>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            Create Task
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={handleOpenCreate}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              Create Task
+            </button>
+          )}
         </div>
       ) : (
         <div className="space-y-3">

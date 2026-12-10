@@ -25,7 +25,7 @@ import {
 } from '../utils/taskStyles';
 
 export function DashboardPage() {
-  const { user, isEmployee } = useAuth();
+  const { user, isAdmin, isEmployee } = useAuth();
   const [stats, setStats] = useState<TaskStats | null>(null);
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,14 +111,16 @@ export function DashboardPage() {
           >
             View All Tasks
           </Link>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
-          >
-            <Plus className="h-4 w-4" />
-            New Task
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              New Task
+            </button>
+          )}
         </div>
       </div>
 

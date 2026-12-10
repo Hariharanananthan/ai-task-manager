@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, Calendar, Mail, MapPin, Search, Users } from 'lucide-react';
 import { fetchTeamMembers } from '../api/client';
+import { useAuth } from '../components/AuthProvider';
 import type { Department, TeamMember } from '../types';
 import {
   AVAILABILITY_STYLES,
@@ -17,6 +18,7 @@ function getInitials(name: string): string {
 }
 
 export function TeamMembersPage() {
+  const { isAdmin } = useAuth();
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +66,20 @@ export function TeamMembersPage() {
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 space-y-4">
+      {!isAdmin && (
+        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 text-center">
+          <Users className="h-8 w-8 mx-auto mb-3 text-slate-400" />
+          <h3 className="text-base font-semibold text-slate-900">Team directory access</h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Viewing all team members is restricted to administrators.
+          </p>
+        </div>
+      )}
+
+      {isAdmin && (
+        <>
+          {/* Filters */}
+          <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -209,6 +223,8 @@ export function TeamMembersPage() {
             );
           })}
         </div>
+      )}
+      </>
       )}
     </div>
   );
