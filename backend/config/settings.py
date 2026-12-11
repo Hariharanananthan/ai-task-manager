@@ -12,6 +12,12 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 
+from dotenv import load_dotenv
+import os
+
+# Load environment variables from a .env file if present (never committed).
+load_dotenv()
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -41,6 +47,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'tasks',
     'team',
+    'ai_assistant',
 ]
 
 MIDDLEWARE = [
@@ -149,3 +156,11 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Ollama / LangChain AI Assistant configuration.
+# All values are configurable via environment variables; no credentials or
+# machine-specific paths are hardcoded.
+OLLAMA_BASE_URL = os.environ.get('OLLAMA_BASE_URL', 'http://localhost:11434')
+OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen2.5:1.5b')
+OLLAMA_TEMPERATURE = float(os.environ.get('OLLAMA_TEMPERATURE', '0'))
+OLLAMA_TIMEOUT = int(os.environ.get('OLLAMA_TIMEOUT', '60'))

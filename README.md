@@ -80,3 +80,12 @@ ai-task-manager/
 - `GET /api/tasks/stats/` — Dashboard statistics
 - `GET /api/team-members/` — List team members (supports `?department=`, `?availability=`, `?search=`)
 - `GET /api/team-members/{id}/` — Retrieve a team member
+
+## AI Assistant (Ollama + LangChain)
+
+A separate `backend/ai_assistant` Django app provides local LLM integration via
+Ollama and langchain-ollama. It is configurable through environment variables
+(`OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TEMPERATURE`, `OLLAMA_TIMEOUT`)
+and includes a `test_ollama` management command plus mocked unit tests. See
+`backend/ai_assistant/README.md` for details. Phase 1 includes no chatbot API,
+RAG, vector database, AI agents, or frontend changes.
