@@ -12,6 +12,7 @@ import type {
   AIChatRequest,
   AIChatResponse,
   SuggestedQuestion,
+  SuggestedQuestionsResponse,
 } from '../types';
 
 export type { AIChatRequest };
@@ -204,6 +205,15 @@ export function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse> {
   });
 }
 
-export function fetchSuggestedQuestions(): Promise<SuggestedQuestion[]> {
-  return request<SuggestedQuestion[]>('/ai/suggested-questions/');
+export async function fetchSuggestedQuestions(): Promise<SuggestedQuestion[]> {
+  const data = await request<SuggestedQuestionsResponse | SuggestedQuestion[]>(
+    '/ai/suggested-questions/'
+  );
+  if (Array.isArray(data)) {
+    return data;
+  }
+  if (data && Array.isArray(data.questions)) {
+    return data.questions;
+  }
+  return [];
 }

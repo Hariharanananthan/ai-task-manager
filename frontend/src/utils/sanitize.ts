@@ -21,8 +21,9 @@ export function sanitizeHtml(html: string): string {
  * Preserves line breaks and converts URLs to links.
  */
 export function formatMessageContent(text: string): string {
+  const safeText = typeof text === 'string' ? text : '';
   // Escape HTML first
-  const escaped = text
+  const escaped = safeText
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

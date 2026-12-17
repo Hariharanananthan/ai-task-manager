@@ -146,7 +146,10 @@ export interface AIChatRequest {
 }
 
 export interface AIChatResponse {
-  response: string;
+  success: boolean;
+  answer: string;
+  tool_calls?: Array<{ tool: string; args: Record<string, unknown>; result: unknown }>;
+  execution_time_ms?: number;
   conversation_id?: string;
 }
 
@@ -154,4 +157,9 @@ export interface SuggestedQuestion {
   id: string;
   text: string;
   category: string;
+}
+
+export interface SuggestedQuestionsResponse {
+  success: boolean;
+  questions: SuggestedQuestion[];
 }

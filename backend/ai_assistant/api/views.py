@@ -16,6 +16,7 @@ from ai_assistant.api.serializers import (
     ChatRequestSerializer,
     ChatResponseSerializer,
     ChatErrorResponseSerializer,
+    SuggestedQuestionsResponseSerializer,
 )
 from ai_assistant.api.services import ChatService, ChatServiceError, get_chat_service
 
@@ -167,3 +168,39 @@ class ChatHealthAPIView(APIView):
             'success': True,
             'agent': health,
         }, status=status.HTTP_200_OK)
+
+
+class SuggestedQuestionsAPIView(APIView):
+    """
+    Suggested Questions Endpoint.
+
+    GET /api/ai/suggested-questions/
+
+    Returns a list of suggested questions for the AI assistant.
+    No authentication required - these are generic suggestions.
+    """
+
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        """Return suggested questions."""
+        suggested_questions = [
+            {'id': '1', 'text': 'How do I create a new task?', 'category': 'Tasks'},
+            {'id': '2', 'text': 'What are the task priorities?', 'category': 'Tasks'},
+            {'id': '3', 'text': 'How do I assign a task to a team member?', 'category': 'Tasks'},
+            {'id': '4', 'text': 'How do I filter tasks by status?', 'category': 'Tasks'},
+            {'id': '5', 'text': 'What is the difference between In Progress and In Review?', 'category': 'Tasks'},
+            {'id': '6', 'text': 'How do I view my assigned tasks?', 'category': 'Tasks'},
+            {'id': '7', 'text': 'Show me overdue tasks', 'category': 'Tasks'},
+            {'id': '8', 'text': 'What tasks are due this week?', 'category': 'Tasks'},
+            {'id': '9', 'text': 'How do I update a task status?', 'category': 'Tasks'},
+            {'id': '10', 'text': 'List all team members', 'category': 'Team'},
+        ]
+
+        serializer = SuggestedQuestionsResponseSerializer(data={
+            'success': True,
+            'questions': suggested_questions,
+        })
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

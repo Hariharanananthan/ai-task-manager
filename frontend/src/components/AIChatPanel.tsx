@@ -42,7 +42,13 @@ export function AIChatPanel({ isOpen, onClose, usePortal = true }: AIChatPanelPr
   useEffect(() => {
     if (isOpen) {
       fetchSuggestedQuestions()
-        .then(setSuggestedQuestions)
+        .then((questions) => {
+          setSuggestedQuestions(
+            Array.isArray(questions) && questions.length > 0
+              ? questions
+              : SUGGESTED_QUESTIONS_FALLBACK
+          );
+        })
         .catch(() => setSuggestedQuestions(SUGGESTED_QUESTIONS_FALLBACK));
     }
   }, [isOpen]);
@@ -53,76 +59,83 @@ export function AIChatPanel({ isOpen, onClose, usePortal = true }: AIChatPanelPr
     }
   }, [isOpen]);
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
-  }, []);
-  const handleSend = useCallback(async () => {
-    const trimmed = inputValue.trim();
-    if (!trimmed || isLoading || isSubmitting) return;
+  const handleSend = useCallback(
+    async (overrideMessage?: string) => {
+      const trimmed = (overrideMessage ?? inputValue).trim();
+      if (!trimmed || isLoading || isSubmitting) return;
 
-    setIsSubmitting(true);
-    setError(null);
+      setIsSubmitting(true);
+      setError(null);
 
-    const userMessage: ChatMessage = {
-      role: 'user',
-      content: trimmed,
-      timestamp: new Date().toISOString(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    conversationHistoryRef.current = [...conversationHistoryRef.current, userMessage];
-    setInputValue('');
-    setShowSuggestions(false);
-    setIsLoading(true);
-
-    try {
-      const request: AIChatRequest = {
-        message: trimmed,
-        conversation_history: conversationHistoryRef.current.slice(-10),
-      };
-
-      const response = await chatWithAI(request);
-
-      const assistantMessage: ChatMessage = {
-        role: 'assistant',
-        content: response.response,
+      const userMessage: ChatMessage = {
+        role: 'user',
+        content: trimmed,
         timestamp: new Date().toISOString(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
-      conversationHistoryRef.current = [...conversationHistoryRef.current, assistantMessage];
-    } catch (err) {
-      let errorMessage = 'Failed to get response. Please try again.';
+      setMessages((prev) => [...prev, userMessage]);
+      conversationHistoryRef.current = [...conversationHistoryRef.current, userMessage];
+      setInputValue('');
+      setShowSuggestions(false);
+      setIsLoading(true);
 
-      if (err instanceof Error) {
-        if (err.name === 'ApiRequestError') {
-          const apiError = err as unknown as { statusCode: number; message: string };
-          if (apiError.statusCode === 401) {
-            errorMessage = 'Your session has expired. Please log in again.';
-          } else if (apiError.statusCode >= 500) {
-            errorMessage = 'Server error. Please try again later.';
-          } else if (apiError.statusCode === 0) {
-            errorMessage = 'Network error. Please check your connection.';
+      try {
+        const request: AIChatRequest = {
+          message: trimmed,
+          conversation_history: conversationHistoryRef.current.slice(-10),
+        };
+
+        const response = await chatWithAI(request);
+
+        const assistantMessage: ChatMessage = {
+          role: 'assistant',
+          content: response.answer || 'No response received.',
+          timestamp: new Date().toISOString(),
+        };
+
+        setMessages((prev) => [...prev, assistantMessage]);
+        conversationHistoryRef.current = [...conversationHistoryRef.current, assistantMessage];
+      } catch (err) {
+        let errorMessage = 'Failed to get response. Please try again.';
+
+        if (err instanceof Error) {
+          if (err.name === 'ApiRequestError') {
+            const apiError = err as unknown as { statusCode: number; message: string };
+            if (apiError.statusCode === 401) {
+              errorMessage = 'Your session has expired. Please log in again.';
+            } else if (apiError.statusCode >= 500) {
+              errorMessage = 'Server error. Please try again later.';
+            } else if (apiError.statusCode === 0) {
+              errorMessage = 'Network error. Please check your connection.';
+            } else {
+              errorMessage = apiError.message || errorMessage;
+            }
           } else {
-            errorMessage = apiError.message || errorMessage;
+            errorMessage = err.message || errorMessage;
           }
-        } else {
-          errorMessage = err.message || errorMessage;
         }
-      }
 
-      setError(errorMessage);
-    } finally {
-      setIsLoading(false);
-      setIsSubmitting(false);
-    }
-  }, [inputValue, isLoading, isSubmitting]);
+        setError(errorMessage);
+      } finally {
+        setIsLoading(false);
+        setIsSubmitting(false);
+      }
+    },
+    [inputValue, isLoading, isSubmitting]
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        void handleSend();
+      }
+    },
+    [handleSend]
+  );
+
   const handleSuggestionClick = (question: SuggestedQuestion) => {
-    setInputValue(question.text);
-    handleSend();
+    void handleSend(question.text);
   };
 
   const handleClose = () => {
@@ -143,7 +156,7 @@ export function AIChatPanel({ isOpen, onClose, usePortal = true }: AIChatPanelPr
         if (e.key === 'Escape') handleClose();
       }}
     >
-      <div className="flex flex-col w-full max-w-md sm:max-w-lg h-[500px] sm:h-[600px] bg-white rounded-2xl shadow-xl ring-1 ring-slate-200 overflow-hidden animate-slide-up">
+      <div className="flex flex-col w-[calc(100vw-2rem)] sm:w-[420px] max-h-[calc(100vh-2rem)] h-[540px] bg-white rounded-2xl shadow-xl ring-1 ring-slate-200 overflow-hidden animate-slide-up">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50">
           <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
@@ -171,13 +184,13 @@ export function AIChatPanel({ isOpen, onClose, usePortal = true }: AIChatPanelPr
                 Suggested questions
               </p>
               <div className="flex flex-wrap gap-2">
-                {suggestedQuestions.map((question) => (
+                {(Array.isArray(suggestedQuestions) ? suggestedQuestions : []).map((question) => (
                   <button
                     key={question.id}
                     type="button"
                     onClick={() => handleSuggestionClick(question)}
                     disabled={isLoading}
-                    className="text-xs font-medium text-slate-700 hover:text-indigo-700 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-left whitespace-nowrap"
+                    className="text-xs font-medium text-slate-700 hover:text-indigo-700 px-3 py-1.5 rounded-full bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-left"
                   >
                     {question.text}
                   </button>

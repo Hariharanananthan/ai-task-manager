@@ -50,3 +50,18 @@ class ChatErrorResponseSerializer(serializers.Serializer):
     message = serializers.CharField()
     errors = serializers.DictField(required=False)
     status_code = serializers.IntegerField()
+
+
+class SuggestedQuestionSerializer(serializers.Serializer):
+    """Serialize a suggested question."""
+
+    id = serializers.CharField()
+    text = serializers.CharField()
+    category = serializers.CharField()
+
+
+class SuggestedQuestionsResponseSerializer(serializers.Serializer):
+    """Serialize suggested questions response."""
+
+    success = serializers.BooleanField(default=True)
+    questions = SuggestedQuestionSerializer(many=True)
