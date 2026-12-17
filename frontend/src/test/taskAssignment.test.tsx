@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import * as api from '../api/client';
 import { AssigneeBadge } from '../components/AssigneeBadge';
+import { AuthProvider } from '../components/AuthProvider';
 import { TaskFormModal } from '../components/TaskFormModal';
 import { TaskDetailPage } from '../pages/TaskDetailPage';
 import { TasksPage } from '../pages/TasksPage';
@@ -149,7 +150,9 @@ describe('Task Assignment UI', () => {
 
     render(
       <MemoryRouter>
-        <TasksPage />
+        <AuthProvider>
+          <TasksPage />
+        </AuthProvider>
       </MemoryRouter>
     );
 
@@ -177,9 +180,11 @@ describe('Task Assignment UI', () => {
 
     render(
       <MemoryRouter initialEntries={['/tasks/10']}>
-        <Routes>
-          <Route path="/tasks/:id" element={<TaskDetailPage />} />
-        </Routes>
+        <AuthProvider>
+          <Routes>
+            <Route path="/tasks/:id" element={<TaskDetailPage />} />
+          </Routes>
+        </AuthProvider>
       </MemoryRouter>
     );
 

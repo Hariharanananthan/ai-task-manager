@@ -99,16 +99,8 @@ Example interactions:
         try:
             tools = create_employee_task_tools(employee)
 
-            print("tools:", [tool.name for tool in tools])
-
-            print(f"Running agent with model {self._model_name} for employee {employee.email}")
-            print("self._supports_tool_calling:1111111111111", self._supports_tool_calling)
-
             if self._supports_tool_calling is None:
                 self._supports_tool_calling = self._check_tool_calling_support()
-
-            print("self._supports_tool_calling:222222222222222", self._supports_tool_calling)
-
 
             if self._supports_tool_calling:
                 result = self._run_with_tool_calling(message, tools)
@@ -175,8 +167,6 @@ Example interactions:
         llm = self.provider.llm
         llm_with_tools = llm.bind_tools(tools)
 
-        print("llm_with_tools:", llm_with_tools)
-
         messages = [
             SystemMessage(content=self.SYSTEM_PROMPT),
             HumanMessage(content=message),
@@ -186,14 +176,10 @@ Example interactions:
         iterations = 0
 
         while iterations < self.max_tool_calls:
-            print("messages:", messages)
             iterations += 1
             response = llm_with_tools.invoke(messages)
-            print("response count:------>", iterations)
-            print("response:------>", response)
 
             if hasattr(response, 'tool_calls') and response.tool_calls:
-                print("Tool calls detected:", response.tool_calls)
                 tool_calls_made.extend(response.tool_calls)
                 messages.append(response)
 

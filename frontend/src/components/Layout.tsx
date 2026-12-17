@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { NavLink, useNavigate, Outlet } from 'react-router-dom';
 import { CheckSquare, LayoutDashboard, Menu, Users, X, LogOut } from 'lucide-react';
 import { useAuth } from './AuthProvider';
+import { AIChatButton } from './AIChatButton';
+import { AIChatPanel } from './AIChatPanel';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -11,6 +13,7 @@ const navItems = [
 
 export function Layout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -18,6 +21,8 @@ export function Layout() {
     logout();
     navigate('/login', { replace: true });
   };
+
+  const toggleChat = () => setChatOpen((prev) => !prev);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 lg:flex">
@@ -136,6 +141,10 @@ export function Layout() {
       <div className="flex-1 lg:pl-64">
         <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"><Outlet /></main>
       </div>
+
+      {/* AI Chatbot */}
+      <AIChatButton isOpen={chatOpen} onToggle={toggleChat} />
+      <AIChatPanel isOpen={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
 }

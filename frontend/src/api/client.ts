@@ -9,7 +9,12 @@ import type {
   TeamMember,
   TeamQueryParams,
   User,
+  AIChatRequest,
+  AIChatResponse,
+  SuggestedQuestion,
 } from '../types';
+
+export type { AIChatRequest };
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 const TOKEN_STORAGE_KEY = 'taskflow_auth_token';
@@ -190,4 +195,15 @@ export function fetchTeamMembers(params: TeamQueryParams = {}): Promise<TeamMemb
 
 export function fetchCurrentUser(): Promise<User> {
   return request<User>('/team-members/');
+}
+
+export function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse> {
+  return request<AIChatResponse>('/ai/chat/', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchSuggestedQuestions(): Promise<SuggestedQuestion[]> {
+  return request<SuggestedQuestion[]>('/ai/suggested-questions/');
 }

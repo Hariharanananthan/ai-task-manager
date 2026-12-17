@@ -131,3 +131,27 @@ export interface AuthState {
   isAdmin: boolean;
   isEmployee: boolean;
 }
+
+export type MessageRole = 'user' | 'assistant';
+
+export interface ChatMessage {
+  role: MessageRole;
+  content: string;
+  timestamp: string;
+}
+
+export interface AIChatRequest {
+  message: string;
+  conversation_history?: ChatMessage[];
+}
+
+export interface AIChatResponse {
+  response: string;
+  conversation_id?: string;
+}
+
+export interface SuggestedQuestion {
+  id: string;
+  text: string;
+  category: string;
+}
