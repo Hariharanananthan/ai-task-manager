@@ -31,7 +31,7 @@ SECRET_KEY = 'django-insecure-03u3*c@hm8!*#0#w+)yk_y6nrrr#kvx^*n@kzi0h&5h=b$54p0
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 
 
 # Application definition
@@ -78,6 +78,13 @@ REST_FRAMEWORK = {
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',
     ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.UserRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'chat': '30/minute',
+        'user': '100/minute',
+    },
 }
 
 ROOT_URLCONF = 'config.urls'
