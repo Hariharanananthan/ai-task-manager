@@ -51,6 +51,13 @@ from tasks.serializers import TaskSerializer
 AuthenticatedEmployee = Any
 
 
+def _enum_val(value: Any) -> Optional[str]:
+    """Safely extract string value from an Enum or plain string."""
+    if value is None:
+        return None
+    return value.value if hasattr(value, 'value') else str(value)
+
+
 def _get_today() -> date:
     """Get today's date in the application's configured timezone."""
     return timezone.localdate()
@@ -91,24 +98,28 @@ def _serialize_tasks(tasks) -> list[dict]:
 
 def _compute_date_range(preset: DateRangePreset, today: date) -> tuple[date, date]:
     """Compute start and end dates for a given preset."""
-    if preset == DateRangePreset.TODAY:
+    if hasattr(preset, 'value'):
+        preset_val = preset.value
+    else:
+        preset_val = str(preset)
+    if preset_val == DateRangePreset.TODAY.value:
         return today, today
-    if preset == DateRangePreset.YESTERDAY:
+    if preset_val == DateRangePreset.YESTERDAY.value:
         yesterday = today - timedelta(days=1)
         return yesterday, yesterday
-    if preset == DateRangePreset.TOMORROW:
+    if preset_val == DateRangePreset.TOMORROW.value:
         tomorrow = today + timedelta(days=1)
         return tomorrow, tomorrow
-    if preset == DateRangePreset.THIS_WEEK:
+    if preset_val == DateRangePreset.THIS_WEEK.value:
         # Week starts on Monday
         start = today - timedelta(days=today.weekday())
         end = start + timedelta(days=6)
         return start, end
-    if preset == DateRangePreset.NEXT_WEEK:
+    if preset_val == DateRangePreset.NEXT_WEEK.value:
         start = today - timedelta(days=today.weekday()) + timedelta(days=7)
         end = start + timedelta(days=6)
         return start, end
-    if preset == DateRangePreset.OVERDUE:
+    if preset_val == DateRangePreset.OVERDUE.value:
         # Overdue: due_date < today, not done
         # This is handled specially in the overdue tool
         return date.min, today - timedelta(days=1)
@@ -158,10 +169,13 @@ class GetMyTasksTool(_BaseEmployeeTaskTool):
     ) -> dict:
         queryset = self._get_employee_queryset()
 
-        if status is not None:
-            queryset = queryset.filter(status=status.value)
-        if priority is not None:
-            queryset = queryset.filter(priority=priority.value)
+        status_val = _enum_val(status)
+        priority_val = _enum_val(priority)
+
+        if status_val is not None:
+            queryset = queryset.filter(status=status_val)
+        if priority_val is not None:
+            queryset = queryset.filter(priority=priority_val)
 
         queryset = _apply_ordering(queryset, ordering)
         total_count = queryset.count()
@@ -175,8 +189,8 @@ class GetMyTasksTool(_BaseEmployeeTaskTool):
             'limit': limit,
             'tasks': _serialize_tasks(tasks),
             'filters_applied': {
-                'status': status.value if status else None,
-                'priority': priority.value if priority else None,
+                'status': status_val,
+                'priority': priority_val,
             },
         }
 
@@ -199,7 +213,8 @@ class GetTasksByStatusTool(_BaseEmployeeTaskTool):
         offset: int = 0,
         ordering: str = '-created_at',
     ) -> dict:
-        queryset = self._get_employee_queryset().filter(status=status.value)
+        status_val = _enum_val(status)
+        queryset = self._get_employee_queryset().filter(status=status_val)
         queryset = _apply_ordering(queryset, ordering)
         total_count = queryset.count()
         tasks = list(queryset[offset:offset + limit])
@@ -211,7 +226,7 @@ class GetTasksByStatusTool(_BaseEmployeeTaskTool):
             'offset': offset,
             'limit': limit,
             'tasks': _serialize_tasks(tasks),
-            'status_filter': status.value,
+            'status_filter': status_val,
         }
 
 
@@ -233,7 +248,8 @@ class GetTasksByPriorityTool(_BaseEmployeeTaskTool):
         offset: int = 0,
         ordering: str = '-created_at',
     ) -> dict:
-        queryset = self._get_employee_queryset().filter(priority=priority.value)
+        priority_val = _enum_val(priority)
+        queryset = self._get_employee_queryset().filter(priority=priority_val)
         queryset = _apply_ordering(queryset, ordering)
         total_count = queryset.count()
         tasks = list(queryset[offset:offset + limit])
@@ -245,7 +261,7 @@ class GetTasksByPriorityTool(_BaseEmployeeTaskTool):
             'offset': offset,
             'limit': limit,
             'tasks': _serialize_tasks(tasks),
-            'priority_filter': priority.value,
+            'priority_filter': priority_val,
         }
 
 class GetTasksByDateTool(_BaseEmployeeTaskTool):
@@ -275,9 +291,10 @@ class GetTasksByDateTool(_BaseEmployeeTaskTool):
         queryset = self._get_employee_queryset()
         today = _get_today()
 
-        if preset is not None:
+        preset_val = _enum_val(preset)
+        if preset_val is not None:
             start, end = _compute_date_range(preset, today)
-            if preset == DateRangePreset.OVERDUE:
+            if preset_val == DateRangePreset.OVERDUE.value:
                 queryset = queryset.filter(
                     due_date__lt=today
                 ).exclude(status=Task.Status.DONE)
@@ -301,7 +318,7 @@ class GetTasksByDateTool(_BaseEmployeeTaskTool):
             'limit': limit,
             'tasks': _serialize_tasks(tasks),
             'date_field': date_field,
-            'preset': preset.value if preset else None,
+            'preset': preset_val,
             'start_date': start_date.isoformat() if start_date else None,
             'end_date': end_date.isoformat() if end_date else None,
         }
@@ -442,10 +459,13 @@ class SearchMyTasksTool(_BaseEmployeeTaskTool):
             | Q(tags__icontains=query)
         )
 
-        if status is not None:
-            queryset = queryset.filter(status=status.value)
-        if priority is not None:
-            queryset = queryset.filter(priority=priority.value)
+        status_val = _enum_val(status)
+        priority_val = _enum_val(priority)
+
+        if status_val is not None:
+            queryset = queryset.filter(status=status_val)
+        if priority_val is not None:
+            queryset = queryset.filter(priority=priority_val)
 
         queryset = _apply_ordering(queryset, ordering)
         total_count = queryset.count()
@@ -460,8 +480,8 @@ class SearchMyTasksTool(_BaseEmployeeTaskTool):
             'tasks': _serialize_tasks(tasks),
             'query': query,
             'filters_applied': {
-                'status': status.value if status else None,
-                'priority': priority.value if priority else None,
+                'status': status_val,
+                'priority': priority_val,
             },
         }
 

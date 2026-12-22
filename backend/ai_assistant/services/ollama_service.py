@@ -1,9 +1,9 @@
 """Concrete LLM provider implementation backed by a local Ollama server."""
 
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 import ollama
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_ollama import ChatOllama
 
 from ai_assistant.exceptions import (
@@ -49,12 +49,19 @@ class OllamaService(LLMProvider):
 
     def generate(self, prompt: str, temperature: Optional[float] = None) -> str:
         """Generate a completion for the given prompt using the configured model."""
+        return self.generate_messages([HumanMessage(content=prompt)], temperature=temperature)
+
+    def generate_messages(
+        self,
+        messages: Sequence[BaseMessage],
+        temperature: Optional[float] = None,
+    ) -> str:
+        """Generate a completion for a sequence of LangChain messages."""
         try:
             llm = self.llm
             if temperature is not None:
                 llm.temperature = temperature
-            messages = [HumanMessage(content=prompt)]
-            response = llm.invoke(messages)
+            response = llm.invoke(list(messages))
             return response.content
         except OllamaServiceError:
             raise

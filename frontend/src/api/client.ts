@@ -11,6 +11,8 @@ import type {
   User,
   AIChatRequest,
   AIChatResponse,
+  ConversationMessagesResponse,
+  PaginatedConversationsResponse,
   SuggestedQuestion,
   SuggestedQuestionsResponse,
 } from '../types';
@@ -20,6 +22,7 @@ export type { AIChatRequest };
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 const TOKEN_STORAGE_KEY = 'taskflow_auth_token';
 const USER_STORAGE_KEY = 'taskflow_auth_user';
+const CONVERSATION_STORAGE_PREFIX = 'taskflow_ai_conversation_';
 
 export class ApiRequestError extends Error {
   statusCode: number;
@@ -74,6 +77,41 @@ export function setStoredUser(user: User | null) {
 
 export function isAuthenticated(): boolean {
   return !!getAuthToken();
+}
+
+function getConversationStorageKey(userId?: number | null): string {
+  const resolvedId = userId ?? getStoredUser()?.id ?? 'anon';
+  return `${CONVERSATION_STORAGE_PREFIX}${resolvedId}`;
+}
+
+export function getActiveConversationId(userId?: number | null): string | null {
+  if (typeof localStorage === 'undefined') return null;
+  return localStorage.getItem(getConversationStorageKey(userId));
+}
+
+export function setActiveConversationId(
+  conversationId: string | null,
+  userId?: number | null
+): void {
+  if (typeof localStorage === 'undefined') return;
+  const key = getConversationStorageKey(userId);
+  if (conversationId) {
+    localStorage.setItem(key, conversationId);
+  } else {
+    localStorage.removeItem(key);
+  }
+}
+
+export function clearAllConversationStorage(): void {
+  if (typeof localStorage === 'undefined') return;
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(CONVERSATION_STORAGE_PREFIX)) {
+      keysToRemove.push(key);
+    }
+  }
+  keysToRemove.forEach((key) => localStorage.removeItem(key));
 }
 
 function normalizeFieldErrors(raw?: Record<string, string[] | string>): Record<string, string[]> {
@@ -144,6 +182,7 @@ export function logout(): Promise<void> {
   }).finally(() => {
     setAuthToken(null);
     setStoredUser(null);
+    clearAllConversationStorage();
   });
 }
 
@@ -202,6 +241,31 @@ export function chatWithAI(payload: AIChatRequest): Promise<AIChatResponse> {
   return request<AIChatResponse>('/ai/chat/', {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export function fetchConversations(
+  page = 1,
+  pageSize = 20
+): Promise<PaginatedConversationsResponse> {
+  return request<PaginatedConversationsResponse>(
+    `/ai/conversations/?page=${page}&page_size=${pageSize}`
+  );
+}
+
+export function fetchConversationDetail(
+  conversationId: string,
+  page = 1,
+  pageSize = 50
+): Promise<ConversationMessagesResponse> {
+  return request<ConversationMessagesResponse>(
+    `/ai/conversations/${conversationId}/?page=${page}&page_size=${pageSize}`
+  );
+}
+
+export function deleteConversation(conversationId: string): Promise<void> {
+  return request<void>(`/ai/conversations/${conversationId}/`, {
+    method: 'DELETE',
   });
 }
 

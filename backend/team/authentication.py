@@ -14,6 +14,9 @@ class TokenAuthentication(BaseAuthentication):
 
     keyword = 'Token'
 
+    def authenticate_header(self, request):
+        return self.keyword
+
     def authenticate(self, request):
         auth = request.headers.get('Authorization', '')
         if not auth:

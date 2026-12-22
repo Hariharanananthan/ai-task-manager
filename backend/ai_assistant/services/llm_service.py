@@ -1,6 +1,8 @@
 """High-level LLM service orchestrating provider calls with consistent error handling."""
 
-from typing import Optional
+from typing import Optional, Sequence
+
+from langchain_core.messages import BaseMessage
 
 from ai_assistant.exceptions import OllamaServiceError
 from .llm_provider import LLMProvider
@@ -21,6 +23,21 @@ class LLMService:
         if not prompt or not prompt.strip():
             raise ValueError("Prompt must not be empty.")
         return self.provider.generate(prompt, temperature=temperature)
+
+    def generate_chat_response(
+        self,
+        messages: Sequence[BaseMessage],
+        temperature: Optional[float] = None,
+    ) -> str:
+        """Generate an LLM response from a sequence of LangChain conversation messages."""
+        if not messages:
+            raise ValueError("Messages must not be empty.")
+        if hasattr(self.provider, 'generate_messages'):
+            return self.provider.generate_messages(messages, temperature=temperature)
+        formatted = '\n'.join(
+            f"{getattr(msg, 'type', 'user')}: {msg.content}" for msg in messages
+        )
+        return self.provider.generate(formatted, temperature=temperature)
 
     def health_check(self) -> dict:
         """Return a health-report dict describing server and model availability."""

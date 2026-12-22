@@ -142,6 +142,7 @@ export interface ChatMessage {
 
 export interface AIChatRequest {
   message: string;
+  conversation_id?: string | null;
   conversation_history?: ChatMessage[];
 }
 
@@ -151,6 +152,44 @@ export interface AIChatResponse {
   tool_calls?: Array<{ tool: string; args: Record<string, unknown>; result: unknown }>;
   execution_time_ms?: number;
   conversation_id?: string;
+  conversation_title?: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  title: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PaginatedConversationsResponse {
+  success: boolean;
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: ConversationSummary[];
+}
+
+export interface PersistedChatMessage {
+  id: number;
+  role: MessageRole;
+  content: string;
+  created_at: string;
+}
+
+export interface ConversationMessagesResponse {
+  success: boolean;
+  conversation: {
+    id: string;
+    title: string;
+    created_at: string;
+    updated_at: string;
+  };
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: PersistedChatMessage[];
 }
 
 export interface SuggestedQuestion {

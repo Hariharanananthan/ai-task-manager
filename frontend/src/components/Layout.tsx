@@ -144,7 +144,11 @@ export function Layout() {
 
       {/* AI Chatbot */}
       <AIChatButton isOpen={chatOpen} onToggle={toggleChat} />
-      <AIChatPanel isOpen={chatOpen} onClose={() => setChatOpen(false)} />
+      <AIChatPanel
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        userId={user?.id ?? null}
+      />
     </div>
   );
 }

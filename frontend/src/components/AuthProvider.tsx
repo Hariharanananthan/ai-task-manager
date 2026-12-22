@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
+  clearAllConversationStorage,
   getAuthToken,
   getStoredUser,
   login,
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setAuthToken(null);
     setStoredUser(null);
+    clearAllConversationStorage();
   };
 
   const isAdmin = user?.user_role === 'admin';

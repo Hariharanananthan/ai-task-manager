@@ -171,3 +171,8 @@ OLLAMA_BASE_URL = os.environ.get('OLLAMA_BASE_URL', 'http://localhost:11434')
 OLLAMA_MODEL = os.environ.get('OLLAMA_MODEL', 'qwen2.5:1.5b')
 OLLAMA_TEMPERATURE = float(os.environ.get('OLLAMA_TEMPERATURE', '0'))
 OLLAMA_TIMEOUT = int(os.environ.get('OLLAMA_TIMEOUT', '60'))
+OLLAMA_CONTEXT_WINDOW = int(os.environ.get('OLLAMA_CONTEXT_WINDOW', '4096'))
+
+# Phase 5.1: Sliding window conversation memory configuration.
+AI_MEMORY_WINDOW_SIZE = int(os.environ.get('AI_MEMORY_WINDOW_SIZE', '10'))
+AI_MEMORY_MAX_TOKENS = int(os.environ.get('AI_MEMORY_MAX_TOKENS', '2000'))

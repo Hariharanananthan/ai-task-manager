@@ -37,24 +37,34 @@ def get_sample_members():
 
 def seed_sample_members(member_model):
     """Create the admin + 8 employees idempotently using email as unique key."""
+    model_fields = {f.name for f in member_model._meta.get_fields()}
     created_count = 0
     for item in get_sample_members():
-        _, created = member_model.objects.get_or_create(
+        raw_defaults = {
+            'full_name': item['full_name'],
+            'password': item['password'],
+            'role': item['role'],
+            'user_role': item['user_role'],
+            'department': item['department'],
+            'availability': item['availability'],
+            'location': item['location'],
+            'bio': item['bio'],
+            'joined_at': item['joined_at'],
+        }
+        defaults = {key: value for key, value in raw_defaults.items() if key in model_fields}
+        member, created = member_model.objects.get_or_create(
             email=item['email'],
-            defaults={
-                'full_name': item['full_name'],
-                'password': item['password'],
-                'role': item['role'],
-                'user_role': item['user_role'],
-                'department': item['department'],
-                'availability': item['availability'],
-                'location': item['location'],
-                'bio': item['bio'],
-                'joined_at': item['joined_at'],
-            },
+            defaults=defaults,
         )
         if created:
             created_count += 1
+        elif 'password' in model_fields and not member.password:
+            member.password = item['password']
+            if 'user_role' in model_fields:
+                member.user_role = item['user_role']
+                member.save(update_fields=['password', 'user_role'])
+            else:
+                member.save(update_fields=['password'])
     return created_count
 
 
